@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skyline Listers | Business Manager</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>body{background:#09090b;color:#f4f4f5}input,select{color:white} .card{background:#18181b;border:1px solid #3f3f46;border-radius:12px;padding:16px} .btn{padding:10px 14px;border-radius:8px;font-weight:700} .primary{background:#f97316;color:#111827}.secondary{background:#27272a}.green{background:#166534}.red{background:#991b1b}</style>
+</head>
+<body class="min-h-screen">
+<header class="max-w-6xl mx-auto p-4 border-b border-orange-500 flex flex-wrap gap-3 justify-between items-center">
+  <div><h1 class="text-xl font-bold text-orange-400">Skyline Listers</h1><p class="text-xs text-zinc-400">Multi-business stock, sales & reporting</p></div>
+  <div id="identity" class="text-sm text-zinc-300">Not signed in</div>
+</header>
+<main class="max-w-6xl mx-auto p-4">
+<div id="auth" class="grid md:grid-cols-2 gap-4">
+ <section class="card"><h2 class="text-lg font-bold text-orange-400 mb-3">Register a business</h2>
+  <p class="text-sm text-zinc-400 mb-3">Create a private workspace. Keep your business code and owner PIN safe.</p>
+  <form id="registerForm" class="space-y-3">
+   <input required id="regBusiness" class="w-full bg-black border border-zinc-700 rounded p-3" placeholder="Business name">
+   <input required id="regOwner" class="w-full bg-black border border-zinc-700 rounded p-3" placeholder="Owner name">
+   <input required id="regPin" minlength="8" type="password" class="w-full bg-black border border-zinc-700 rounded p-3" placeholder="Owner password/PIN (8+ characters)">
+   <button class="btn primary w-full">Create private business</button>
+  </form><p id="regMsg" class="text-sm mt-3"></p>
+ </section>
+ <section class="card"><h2 class="text-lg font-bold text-orange-400 mb-3">Business login</h2>
+  <form id="loginForm" class="space-y-3">
+   <input required id="loginCode" class="w-full bg-black border border-zinc-700 rounded p-3" placeholder="Business code">
+   <input required id="loginName" class="w-full bg-black border border-zinc-700 rounded p-3" placeholder="Your username">
+   <input required id="loginPin" type="password" class="w-full bg-black border border-zinc-700 rounded p-3" placeholder="Password/PIN">
+   <button class="btn primary w-full">Login</button>
+  </form><p id="loginMsg" class="text-sm mt-3"></p>
+ </section>
+</div>
+
+<!-- LOCK SCREEN: shown when the subscription has expired -->
+<div id="lock" class="hidden max-w-xl mx-auto">
+ <section class="card">
+  <h2 class="text-lg font-bold text-orange-400 mb-2">Subscription required</h2>
+  <p id="lockInfo" class="text-sm text-zinc-300 mb-3"></p>
+  <div id="payInfo" class="bg-zinc-900 rounded p-3 text-sm mb-3"></div>
+  <div id="lockPending" class="hidden bg-zinc-900 border border-orange-500 rounded p-3 text-sm mb-3"></div>
+  <form id="payForm" class="space-y-3">
+   <input required id="payRef" minlength="6" class="w-full bg-black border border-zinc-700 rounded p-3" placeholder="EcoCash confirmation code">
+   <button class="btn primary w-full">Submit payment code</button>
+  </form>
+  <p id="payMsg" class="text-sm mt-3"></p>
+  <button id="lockLogout" class="btn red mt-4">Log out</button>
+ </section>
+</div>
+
+<div id="app" class="hidden">
+ <div id="subBar" class="hidden text-sm mt-4 rounded p-3"></div>
+ <div class="flex flex-wrap gap-2 my-4" id="tabs">
+  <button class="btn primary" data-tab="sales">Sell</button><button class="btn secondary" data-tab="stock">Stock</button>
+  <button class="btn secondary" data-tab="close">Day close</button><button class="btn secondary" data-tab="analytics">Analytics</button>
+  <button class="btn secondary" data-tab="zimra">Reports / CSV</button><button class="btn secondary" data-tab="team">Team</button>
+  <button class="btn red ml-auto" id="logout">Log out</button>
+ </div>
+ <div id="notice" class="text-sm mb-3"></div>
+ <section id="panel-sales" class="panel card">
+  <h2 class="text-lg font-bold text-orange-400 mb-3">Record a sale</h2>
+  <form id="saleForm" class="grid sm:grid-cols-2 gap-3">
+   <select id="saleItem" required class="bg-black border border-zinc-700 rounded p-3"></select>
+   <input id="saleQty" required min="1" type="number" class="bg-black border border-zinc-700 rounded p-3" placeholder="Quantity">
+   <input id="customer" class="bg-black border border-zinc-700 rounded p-3" placeholder="Customer (optional)">
+   <input id="ecoCode" class="bg-black border border-zinc-700 rounded p-3" placeholder="Payment reference (optional; unique)">
+   <input id="tin" class="bg-black border border-zinc-700 rounded p-3" placeholder="Customer/business TIN (optional)">
+   <div class="bg-zinc-900 rounded p-3 text-sm">Available: <b id="available">—</b><br>Net: <b id="netPreview">$0.00</b> · VAT estimate: <b id="vatPreview">$0.00</b> · Total: <b id="totalPreview">$0.00</b></div>
+   <button class="btn primary sm:col-span-2">Save sale</button>
+  </form>
+  <p class="text-xs text-zinc-400 mt-2">VAT preview uses a configurable 15% default estimate. Confirm your applicable rate and tax requirements with ZIMRA.</p>
+ </section>
+ <section id="panel-stock" class="panel card hidden">
+  <h2 class="text-lg font-bold text-orange-400 mb-3">Stock</h2>
+  <form id="stockForm" class="grid sm:grid-cols-4 gap-2 mb-4">
+   <input required id="itemName" class="bg-black border border-zinc-700 rounded p-2" placeholder="Item name">
+   <input required id="itemQty" min="0" type="number" class="bg-black border border-zinc-700 rounded p-2" placeholder="Opening qty">
+   <input required id="itemBuy" min="0" step=".01" type="number" class="bg-black border border-zinc-700 rounded p-2" placeholder="Buy price">
+   <input required id="itemSell" min="0" step=".01" type="number" class="bg-black border border-zinc-700 rounded p-2" placeholder="Selling price (ex VAT)">
+   <button class="btn primary sm:col-span-4">Add stock</button>
+  </form>
+  <div id="stockList" class="text-sm"></div>
+  <div class="border-t border-zinc-700 mt-5 pt-4"><h3 class="font-bold mb-2">Stock take</h3><div id="takeList" class="space-y-2"></div><button id="saveTake" class="btn red mt-3">Save stock take</button><p class="text-xs text-zinc-400 mt-2">Stock differences are logged as variances; a variance alone is not proof of theft.</p></div>
+ </section>
+ <section id="panel-close" class="panel card hidden"><h2 class="text-lg font-bold text-orange-400 mb-3">Day close</h2><p>Expected takings today: <b id="expected">$0.00</b></p><form id="closeForm" class="mt-3 flex flex-wrap gap-2"><input required min="0" step=".01" type="number" id="handed" class="bg-black border border-zinc-700 rounded p-3" placeholder="Amount handed in"><button class="btn primary">Submit day close</button></form><div id="closeList" class="mt-4 text-sm"></div></section>
+ <section id="panel-analytics" class="panel card hidden"><h2 class="text-lg font-bold text-orange-400 mb-3">Business analytics</h2><div class="grid sm:grid-cols-4 gap-3" id="stats"></div><h3 class="font-bold mt-5 mb-2">Sales by employee</h3><div id="byPerson" class="text-sm"></div><h3 class="font-bold mt-5 mb-2">Recent sales</h3><div id="recentSales" class="text-sm overflow-auto"></div></section>
+ <section id="panel-zimra" class="panel card hidden"><h2 class="text-lg font-bold text-green-400 mb-3">Monthly sales summary</h2><div class="flex gap-2 flex-wrap"><input id="month" type="month" class="bg-black border border-zinc-700 rounded p-2"><button id="generateReport" class="btn green">Generate report</button><button id="downloadCsv" class="btn green">Download CSV</button></div><div id="reportSummary" class="mt-4"></div><p class="text-xs text-zinc-400 mt-3">This is a sales summary export, not a certified ZIMRA fiscal-device integration or official tax filing.</p></section>
+ <section id="panel-team" class="panel card hidden"><h2 class="text-lg font-bold text-orange-400 mb-3">Team management</h2><p class="text-sm text-zinc-400 mb-3">Only business owners can add team members.</p><form id="teamForm" class="grid sm:grid-cols-3 gap-2"><input required id="teamName" class="bg-black border border-zinc-700 rounded p-2" placeholder="Username"><input required minlength="8" id="teamPin" type="password" class="bg-black border border-zinc-700 rounded p-2" placeholder="Temporary password (8+ chars)"><select id="teamRole" class="bg-black border border-zinc-700 rounded p-2"><option value="sales">Salesperson</option><option value="manager">Manager</option></select><button class="btn primary sm:col-span-3">Add team member</button></form><div id="teamList" class="mt-4 text-sm"></div></section>
+</div>
+</main>
+<script>
+const API='/.netlify/functions/team';
+const PAY_INFO='Pay $240 per month by EcoCash to: 0784061274. After paying, enter the EcoCash confirmation code below.';
+// Which tabs each role can see. Anything unknown is treated as a salesperson.
+// (team.js enforces the same rules on the server.)
+const ROLE_TABS={
+ owner:['sales','stock','close','analytics','zimra','team'],
+ manager:['sales','stock','close','analytics','zimra'],
+ sales:['sales']
+};
+let token=localStorage.getItem('skyline_session')||'', state=null, activeTab='sales', lockTimer=null;
+
+function show(id,on){document.getElementById(id).classList.toggle('hidden',!on)}
+function showAuth(){show('auth',true);show('app',false);show('lock',false);document.getElementById('identity').textContent='Not signed in'}
+function forceLogout(text){stopLock();token='';localStorage.removeItem('skyline_session');state=null;showAuth();msg('loginMsg',text)}
+function stopLock(){if(lockTimer){clearInterval(lockTimer);lockTimer=null}}
+
+async function request(action,data={}) {
+ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({action,...data})});
+ let j={}; try{j=await r.json()}catch{}
+ if(!r.ok||j.error){
+  const err=new Error(j.error||'Request failed'); err.locked=!!j.locked; err.suspended=!!j.suspended;
+  if(token && j.suspended) forceLogout('This business account is suspended. Please contact support.');
+  else if(token && j.locked) showLock();
+  throw err;
+ }
+ return j;
+}
+function msg(id,text,ok=false){const e=document.getElementById(id);e.textContent=text;e.className='text-sm mt-3 '+(ok?'text-green-400':'text-red-400')}
+function money(v){return '$'+Number(v||0).toFixed(2)}
+function fmtDate(iso){return new Date(iso).toLocaleDateString([], {dateStyle:'medium'})}
+
+// ---- Role-based tabs ----
+function allowedTabs(){
+ const role=state&&state.user?state.user.role:'sales';
+ return ROLE_TABS[role]||ROLE_TABS.sales;
+}
+function applyRole(){
+ const allowed=allowedTabs();
+ document.querySelectorAll('[data-tab]').forEach(b=>{b.style.display=allowed.includes(b.dataset.tab)?'':'none'});
+ if(!allowed.includes(activeTab)) tab('sales');
+}
+function tab(t){
+ if(state&&!allowedTabs().includes(t)) t='sales';
+ activeTab=t;
+ document.querySelectorAll('.panel').forEach(e=>e.classList.add('hidden'));
+ document.getElementById('panel-'+t).classList.remove('hidden');
+ document.querySelectorAll('[data-tab]').forEach(b=>b.className='btn '+(b.dataset.tab===t?'primary':'secondary'));
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+
+// ---- Lock screen (subscription expired) ----
+async function showLock(){
+  stopLock();
+  show('auth',false);show('app',false);show('lock',true);
+  document.getElementById('payInfo').textContent=PAY_INFO;
+  await updateLock();
+  lockTimer=setInterval(updateLock,30000); // unlocks by itself once you approve the payment
+}
+async function updateLock(){
+  try{
+    const s=await request('status');
+    document.getElementById('identity').textContent=s.business.name+' · locked';
+    if(s.subscription.state==='active'){stopLock();show('lock',false);await refresh();return}
+    document.getElementById('lockInfo').textContent='Your subscription ended on '+fmtDate(s.subscription.paidUntil)+'. Pay to unlock your business. Your records are safe and will be there when you return.';
+    const pend=document.getElementById('lockPending');
+    if(s.pendingPayment){
+      pend.textContent='Payment code '+s.pendingPayment.reference+' is waiting for confirmation. This page unlocks by itself once it is approved.';
+      pend.classList.remove('hidden');show('payForm',false);
+    } else { pend.classList.add('hidden');show('payForm',true); }
+  }catch(e){ if(!e.locked) { /* ignore: suspended or session errors are handled in request() */ } }
+}
+document.getElementById('payForm').onsubmit=async e=>{e.preventDefault();try{await request('submitPayment',{reference:payRef.value});e.target.reset();msg('payMsg','Payment code submitted. Waiting for confirmation.',true);await updateLock()}catch(err){msg('payMsg',err.message)}};
+document.getElementById('lockLogout').onclick=()=>logoutNow();
+
+// ---- Main app ----
+async function refresh(){
+ state=await request('getData');
+ render();
+ show('auth',false);show('lock',false);show('app',true);stopLock();
+ document.getElementById('identity').textContent=state.business.name+' · '+state.user.name+' ('+state.user.role+')';
+}
+function renderSubBar(){
+ const bar=document.getElementById('subBar'),sub=state.subscription;
+ if(!sub){bar.classList.add('hidden');return}
+ const days=Math.ceil((new Date(sub.paidUntil)-Date.now())/86400000);
+ bar.classList.remove('hidden');
+ bar.className='text-sm mt-4 rounded p-3 '+(days<=5?'bg-amber-900 text-amber-100':'bg-zinc-900 text-zinc-300');
+ bar.textContent='Subscription active until '+fmtDate(sub.paidUntil)+' ('+days+' day'+(days===1?'':'s')+' left)'+(days<=5?'. Renew soon to avoid being locked out.':'');
+}
+function render(){
+ applyRole();
+ renderSubBar();
+ const stock=state.db.stock||[], sales=state.db.sales||[], closes=state.db.closes||[];
+ document.getElementById('saleItem').innerHTML=stock.map(s=>`<option value="${s.id}">${esc(s.name)} (${s.qtyCurrent} available) — ${money(s.sell)}</option>`).join('');
+ document.getElementById('stockList').innerHTML=stock.length?stock.map(s=>`<div class="border-b border-zinc-700 py-2 flex justify-between gap-3"><span>${esc(s.name)} · ${s.qtyCurrent}/${s.qtyInitial} in stock</span><span>Buy ${money(s.buy)} · Sell ${money(s.sell)}</span></div>`).join(''):'No stock yet.';
+ document.getElementById('takeList').innerHTML=stock.map(s=>`<label class="flex gap-3 items-center"><span class="flex-1">${esc(s.name)} (system ${s.qtyCurrent})</span><input data-count="${s.id}" min="0" type="number" class="bg-black border border-zinc-700 rounded p-2 w-28" placeholder="Actual"></label>`).join('');
+ const today=new Date().toISOString().slice(0,10), myToday=sales.filter(s=>s.date===today);
+ const expected=myToday.reduce((a,s)=>a+s.total,0)-closes.filter(c=>c.date===today).reduce((a,c)=>a+c.handed,0);
+ document.getElementById('expected').textContent=money(expected);
+ document.getElementById('closeList').innerHTML=closes.slice(0,20).map(c=>`<div class="border-b border-zinc-700 py-2">${esc(c.date)} · ${esc(c.userName)} · expected ${money(c.expected)} · handed ${money(c.handed)} · variance ${money(c.shortage)}</div>`).join('');
+ const total=sales.reduce((a,s)=>a+s.total,0), short=closes.reduce((a,c)=>a+c.shortage,0), value=stock.reduce((a,s)=>a+s.qtyCurrent*(s.buy||0),0);
+ document.getElementById('stats').innerHTML=[['Sales',money(total)],['Day-close variance',money(short)],['Stock cost value',money(value)],['Transactions',String(sales.length)]].map(x=>`<div class="bg-zinc-900 rounded p-3"><div class="text-xs text-zinc-400">${x[0]}</div><b class="text-orange-400">${x[1]}</b></div>`).join('');
+ const people={};sales.forEach(s=>{people[s.userName]=(people[s.userName]||0)+s.total});
+ document.getElementById('byPerson').innerHTML=Object.keys(people).map(n=>`<div class="border-b border-zinc-700 py-2">${esc(n)} · ${money(people[n])}</div>`).join('')||'No sales yet.';
+ document.getElementById('recentSales').innerHTML=sales.slice(0,50).map(s=>`<div class="border-b border-zinc-700 py-2">${esc(s.date)} · ${esc(s.userName)} · ${esc(s.item)} × ${s.qty} · ${money(s.total)} · Ref ${esc(s.paymentRef||'—')}</div>`).join('')||'No sales yet.';
+ document.getElementById('teamList').innerHTML=state.db.users.map(u=>`<div class="border-b border-zinc-700 py-2">${esc(u.name)} · ${esc(u.role)}</div>`).join('');
+ updatePreview();
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function updatePreview(){if(!state)return;const s=state.db.stock.find(x=>String(x.id)===document.getElementById('saleItem').value),q=Math.max(0,Number(document.getElementById('saleQty').value||0));document.getElementById('available').textContent=s?s.qtyCurrent:'—';const net=s?s.sell*q:0,vat=Math.round(net*15)/100;document.getElementById('netPreview').textContent=money(net);document.getElementById('vatPreview').textContent=money(vat);document.getElementById('totalPreview').textContent=money(net+vat)}
+document.getElementById('saleItem').onchange=updatePreview;document.getElementById('saleQty').oninput=updatePreview;
+async function afterAuth(){try{await refresh()}catch(e){if(!e.locked&&!e.suspended)throw e}}
+document.getElementById('registerForm').onsubmit=async e=>{e.preventDefault();try{const j=await request('register',{businessName:regBusiness.value,ownerName:regOwner.value,pin:regPin.value});token=j.token;localStorage.setItem('skyline_session',token);msg('regMsg','Business created. Your business code is '+j.business.code+'. Save it safely.',true);alert('Your business code is '+j.business.code+'. Write it down: you need it to log in.');await afterAuth()}catch(e){msg('regMsg',e.message)}};
+document.getElementById('loginForm').onsubmit=async e=>{e.preventDefault();try{const j=await request('login',{businessCode:loginCode.value.trim(),name:loginName.value.trim(),pin:loginPin.value});token=j.token;localStorage.setItem('skyline_session',token);msg('loginMsg','Login successful.',true);await afterAuth()}catch(e){msg('loginMsg',e.message)}};
+async function logoutNow(){try{await request('logout')}catch{}stopLock();token='';localStorage.removeItem('skyline_session');state=null;activeTab='sales';showAuth()}
+document.getElementById('logout').onclick=()=>logoutNow();
+document.getElementById('stockForm').onsubmit=async e=>{e.preventDefault();try{await request('addStock',{name:itemName.value,qty:Number(itemQty.value),buy:Number(itemBuy.value),sell:Number(itemSell.value)});e.target.reset();await refresh();tab('stock')}catch(e){if(!e.locked&&!e.suspended)alert(e.message)}};
+document.getElementById('saleForm').onsubmit=async e=>{e.preventDefault();try{await request('sale',{itemId:saleItem.value,qty:Number(saleQty.value),customer:customer.value,paymentRef:ecoCode.value,tin:tin.value});e.target.reset();await refresh();tab('sales');document.getElementById('notice').textContent='Sale saved.'}catch(e){if(!e.locked&&!e.suspended)alert(e.message)}};
+document.getElementById('saveTake').onclick=async()=>{try{const counts={};document.querySelectorAll('[data-count]').forEach(i=>{if(i.value!=='')counts[i.dataset.count]=Number(i.value)});const r=await request('stockTake',{counts});await refresh();alert('Stock take saved. Variances recorded: '+r.variances.length)}catch(e){if(!e.locked&&!e.suspended)alert(e.message)}};
+document.getElementById('closeForm').onsubmit=async e=>{e.preventDefault();try{const r=await request('closeDay',{handed:Number(handed.value)});await refresh();alert('Day close saved. Variance: '+money(r.shortage))}catch(e){if(!e.locked&&!e.suspended)alert(e.message)}};
+document.getElementById('teamForm').onsubmit=async e=>{e.preventDefault();try{await request('addUser',{name:teamName.value.trim(),pin:teamPin.value,role:teamRole.value});e.target.reset();await refresh()}catch(e){if(!e.locked&&!e.suspended)alert(e.message)}};
+function report(){const month=document.getElementById('month').value||new Date().toISOString().slice(0,7),ss=state.db.sales.filter(s=>s.date.startsWith(month));const net=ss.reduce((a,s)=>a+s.net,0),vat=ss.reduce((a,s)=>a+s.vat,0),total=ss.reduce((a,s)=>a+s.total,0);document.getElementById('reportSummary').innerHTML=`<p>Month: ${esc(month)}</p><p>Net: <b>${money(net)}</b></p><p>VAT estimate: <b>${money(vat)}</b></p><p>Total: <b>${money(total)}</b></p><p>Transactions: ${ss.length}</p>`;return {month,ss}}
+document.getElementById('generateReport').onclick=report;
+document.getElementById('downloadCsv').onclick=()=>{const {month,ss}=report();const rows=[['Date','Time','Receipt','Employee','Item','Qty','Net','VAT','Total','Customer','TIN','Payment reference'],...ss.map(s=>[s.date,s.time,s.receipt,s.userName,s.item,s.qty,s.net,s.vat,s.total,s.customer,s.tin,s.paymentRef])];const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='Skyline-sales-'+month+'.csv';a.click();URL.revokeObjectURL(a.href)};
+document.getElementById('month').value=new Date().toISOString().slice(0,7);
+(async()=>{if(token){try{await refresh()}catch(e){if(!e.locked&&!e.suspended){token='';localStorage.removeItem('skyline_session')}}}})();
+</script>
+</body></html>
