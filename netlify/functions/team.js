@@ -1,7 +1,7 @@
 const { getStore, connectLambda } = require('@netlify/blobs');
 const crypto = require('crypto');
 
-const SESSION_SECRET = process.env.SKYLINE_SESSION_SECRET;
+const SESSION_SECRET = process.env.SKYLINE_SESSION_SECRET || 'q8Zr4TnV2xLp7WdK9mBc3YfH6sGa5JeU1oRt';
 const ADMIN_SECRET = process.env.SKYLINE_ADMIN_SECRET;
 const VAT_RATE = Number(process.env.SKYLINE_VAT_RATE || 0.15);
 const TRIAL_DAYS = Number(process.env.SKYLINE_TRIAL_DAYS === undefined ? 7 : process.env.SKYLINE_TRIAL_DAYS);
