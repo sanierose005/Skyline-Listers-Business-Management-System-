@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skyline Listers | Business Manager</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+<style>
+body{background:#09090b;color:#f4f4f5}
+input,select,textarea{color:white}
+.card{background:#18181b;border:1px solid #3f3f46;border-radius:12px;padding:16px}
+.btn{padding:10px 14px;border-radius:8px;font-weight:700}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.primary{background:#f97316;color:#111827}
+.secondary{background:#27272a}
+.green{background:#166534}
+.red{background:#991b1b}
+.hidden{display:none!important}
+video{width:100%;max-height:260px;background:#000;border-radius:8px}
+</style>
+</head>
+<body class="min-h-screen">
+<header class="max-w-6xl mx-auto p-4 border-b border-orange-500 flex flex-wrap gap-3 justify-between items-center">
+<div>
+<h1 class="text-xl font-bold text-orange-400">Skyline Listers</h1>
+<p class="text-xs text-zinc-400">Multi-business stock, sales, credit & reporting</p>
+</div>
+<div id="identity" class="text-sm text-zinc-300">Not signed in</div>
+</header>
+
+<main class="max-w-6xl mx-auto p-4">
+<div id="auth" class="grid md:grid-cols-2 gap-4">
+<section class="card">
+<h2 class="text-lg font-bold text-orange-400 mb-3">Register a business</h2>
+<p class="text-sm text-zinc-400 mb-3">Create a private workspace. Keep your business code and owner password safe.</p>
+<form id="registerForm" class="space-y-3">
+<input required id="regBusiness" class="w-full bg-black border border-zinc-700 rounded p-3" placeholder="Business name">
+<input required id="regOwner" class="w-full bg-black border border-zinc-700 rounded p-3" placeholder="Owner name">
+<input required id="regPin" minlength="8" type="password" class="w-full bg-black border border-zinc-700 rounded p-3" placeholder="Owner password (8+ characters)">
+<button class="btn primary w-full">Create private business</button>
+</form>
+<p id="regMsg" class="text-sm mt-3"></p>
+</section>
+
+<section class="card">
+<h2 class="text-lg font-bold text-orange-400 mb-3">Business login</h2>
+<form id="loginForm" class="space-y-3">
+<input required id="loginCode" class="w-full bg-black border border-zinc-700 rounded p-3" placeholder="Business code">
+<input required id="loginName" class="w-full bg-black border border-zinc-700 rounded p-3" placeholder="Your username">
+<input required id="loginPin" type="password" class="w-full bg-black border border-zinc-700 rounded p-3" placeholder="Password">
+<button class="btn primary w-full">Login</button>
+</form>
+<p id="loginMsg" class="text-sm mt-3"></p>
+</section>
+</div>
+
+<div id="lock" class="hidden max-w-xl mx-auto">
+<section class="card">
+<h2 class="text-lg font-bold text-orange-400 mb-2">Subscription required</h2>
+<p id="lockInfo" class="text-sm text-zinc-300 mb-3"></p>
+<div id="payInfo" class="bg-zinc-900 rounded p-3 text-sm mb-3"></div>
+<div id="lockPending" class="hidden bg-zinc-900 border border-orange-500 rounded p-3 text-sm mb-3"></div>
+<form id="payForm" class="space-y-3">
+<input required id="payRef" minlength="6" class="w-full bg-black border border-zinc-700 rounded p-3" placeholder="EcoCash confirmation code">
+<button class="btn primary w-full">Submit payment code</button>
+</form>
+<p id="payMsg" class="text-sm mt-3"></p>
+<button id="lockLogout" class="btn red mt-4">Log out</button>
+</section>
+</div>
+
+<div id="app" class="hidden">
+<div id="subBar" class="hidden text-sm mt-4 rounded p-3"></div>
+<div id="syncStatus" class="text-sm mt-3"></div>
+<button id="discardRejected" class="btn red mt-2 hidden" type="button">Discard rejected sales</button>
+
+<div class="flex flex-wrap gap-2 my-4" id="tabs">
+<button class="btn primary" data-tab="sales">Sell</button>
+<button class="btn secondary" data-tab="stock">Stock</button>
+<button class="btn secondary" data-tab="credit">Customer credit</button>
+<button class="btn secondary" data-tab="close">Day close</button>
+<button class="btn secondary" data-tab="analytics">Sales analytics</button>
+<button class="btn secondary" data-tab="website">Website analytics</button>
+<button class="btn secondary" data-tab="zimra">Reports / CSV</button>
+<button class="btn secondary" data-tab="team">Team</button>
+<button class="btn red ml-auto" id="logout">Log out</button>
+</div>
+
+<div id="notice" class="text-sm mb-3"></div>
+
+<section id="panel-sales" class="panel card">
+<h2 class="text-lg font-bold text-orange-400 mb-3">Record a sale</h2>
+<div class="flex flex-wrap gap-2 mb-3">
+<button id="scanBarcode" class="btn secondary" type="button">Scan barcode with phone</button>
+<button id="stopScan" class="btn red hidden" type="button">Stop scanner</button>
+</div>
+<video id="barcodeVideo" class="hidden mb-3" playsinline></video>
+<p id="scanMsg" class="text-sm text-zinc-400 mb-2"></p>
+
+<form id="saleForm" class="grid sm:grid-cols-2 gap-3">
+<select id="saleItem" required class="bg-black border border-zinc-700 rounded p-3"></select>
+<input id="saleBarcode" class="bg-black border border-zinc-700 rounded p-3" placeholder="Barcode (optional)">
+<input id="saleQty" required min="1" type="number" step="1" class="bg-black border border-zinc-700 rounded p-3" placeholder="Quantity">
+<input id="customer" class="bg-black border border-zinc-700 rounded p-3" placeholder="Customer name (optional)">
+<input id="customerPhone" class="bg-black border border-zinc-700 rounded p-3" placeholder="Customer WhatsApp number (e.g. 2637...)">
+<input id="ecoCode" class="bg-black border border-zinc-700 rounded p-3" placeholder="Payment reference (optional)">
+<input id="tin" class="bg-black border border-zinc-700 rounded p-3" placeholder="Customer/business TIN (optional)">
+<label class="flex items-center gap-2 text-sm">
+<input id="creditSale" type="checkbox"> Sell on credit
+</label>
+<input id="creditDue" type="date" class="bg-black border border-zinc-700 rounded p-3" title="Credit due date">
+<label class="flex items-center gap-2 text-sm">
+<input id="vatEnabled" type="checkbox" checked> Apply configured VAT
+</label>
+<div class="bg-zinc-900 rounded p-3 text-sm">
+Available: <b id="available">—</b><br>
+Net: <b id="netPreview">$0.00</b> · VAT: <b id="vatPreview">$0.00</b> · Total: <b id="totalPreview">$0.00</b>
+</div>
+<button id="saveSaleBtn" class="btn primary sm:col-span-2">Save sale</button>
+</form>
+<p class="text-xs text-zinc-400 mt-2">Sales made offline are queued on this device and submitted when the connection returns. Keep this browser data and device safe. VAT rate comes from SKYLINE_VAT_RATE (default 15%); verify the applicable rate with ZIMRA.</p>
+<div id="receiptActions" class="mt-3"></div>
+</section>
+
+<section id="panel-stock" class="panel card hidden">
+<h2 class="text-lg font-bold text-orange-400 mb-3">Stock</h2>
+<form id="stockForm" class="grid sm:grid-cols-5 gap-2 mb-4">
+<input required id="itemName" class="bg-black border border-zinc-700 rounded p-2" placeholder="Item name">
+<input required id="itemQty" min="0" type="number" class="bg-black border border-zinc-700 rounded p-2" placeholder="Opening qty">
+<input required id="itemBuy" min="0" step=".01" type="number" class="bg-black border border-zinc-700 rounded p-2" placeholder="Buy price">
+<input required id="itemSell" min="0" step=".01" type="number" class="bg-black border border-zinc-700 rounded p-2" placeholder="Selling price ex VAT">
+<input id="itemBarcode" class="bg-black border border-zinc-700 rounded p-2" placeholder="Barcode (optional)">
+<button class="btn primary sm:col-span-5">Add stock</button>
+</form>
+<div id="stockList" class="text-sm"></div>
+<div class="border-t border-zinc-700 mt-5 pt-4">
+<h3 class="font-bold mb-2">Stock take</h3>
+<div id="takeList" class="space-y-2"></div>
+<button id="saveTake" class="btn red mt-3">Save stock take</button>
+<p class="text-xs text-zinc-400 mt-2">A stock variance alone is not proof of theft.</p>
+</div>
+</section>
+
+<section id="panel-credit" class="panel card hidden">
+<h2 class="text-lg font-bold text-orange-400 mb-3">Customer credit</h2>
+<p class="text-sm text-zinc-400 mb-3">Track outstanding balances, record payments, and prepare WhatsApp reminders.</p>
+<div id="creditList" class="space-y-3"></div>
+</section>
+
+<section id="panel-close" class="panel card hidden">
+<h2 class="text-lg font-bold text-orange-400 mb-3">Day close</h2>
+<p>Expected takings today: <b id="expected">$0.00</b> <span class="text-xs text-zinc-400">(money received on today's sales; credit not yet paid is excluded)</span></p>
+<form id="closeForm" class="mt-3 flex flex-wrap gap-2">
+<input required min="0" step=".01" type="number" id="handed" class="bg-black border border-zinc-700 rounded p-3" placeholder="Amount handed in">
+<button class="btn primary">Submit day close</button>
+</form>
+<div id="closeList" class="mt-4 text-sm"></div>
+</section>
+
+<section id="panel-analytics" class="panel card hidden">
+<h2 class="text-lg font-bold text-orange-400 mb-3">Business analytics</h2>
+<div class="grid sm:grid-cols-4 gap-3" id="stats"></div>
+<h3 class="font-bold mt-5 mb-2">Sales by employee</h3>
+<div id="byPerson" class="text-sm"></div>
+<h3 class="font-bold mt-5 mb-2">Recent sales</h3>
+<div id="recentSales" class="text-sm overflow-auto"></div>
+</section>
+
+<section id="panel-website" class="panel card hidden">
+<h2 class="text-lg font-bold text-orange-400 mb-2">Website performance analytics</h2>
+<p class="text-sm text-zinc-400 mb-4">Each business can register one website only. Track its page views, popular pages, daily traffic, referral sources and visitor cities. Add the tracking snippet below to that website before visits can be recorded. Saving a different address replaces the currently registered website.</p>
+<form id="websiteForm" class="grid sm:grid-cols-2 gap-2">
+<input required type="url" id="websiteUrl" class="w-full bg-black border border-zinc-700 rounded p-3" placeholder="https://yourcompany.co.zw">
+<button class="btn primary">Save this one website</button>
+</form>
+<p id="websiteMsg" class="text-sm mt-2"></p>
+<div class="mt-4">
+<label class="font-bold text-sm" for="trackingSnippet">Website tracking code</label>
+<textarea id="trackingSnippet" readonly rows="5" class="w-full bg-black border border-zinc-700 rounded p-3 mt-2 text-xs" placeholder="Save your website address to generate tracking code"></textarea>
+<button id="copyTracking" type="button" class="btn secondary mt-2">Copy tracking code</button>
+<p class="text-xs text-zinc-400 mt-2">Paste this code just before the closing &lt;/body&gt; tag on every page you want to measure. Use it only on this business’s registered website: visits are recorded only when they come from the saved website address. Each business has one website configuration.</p>
+</div>
+<div class="flex gap-2 flex-wrap mt-5">
+<button id="loadWebsiteStats" type="button" class="btn green">Refresh website report</button>
+<span id="websiteRange" class="text-sm text-zinc-400 self-center">Last 30 days</span>
+</div>
+<div id="websiteStats" class="mt-4">
+<p class="text-sm text-zinc-400">Save your website address and install the tracking code, then refresh this report.</p>
+</div>
+</section>
+
+<section id="panel-zimra" class="panel card hidden">
+<h2 class="text-lg font-bold text-green-400 mb-3">Monthly sales summary</h2>
+<div class="flex gap-2 flex-wrap">
+<input id="month" type="month" class="bg-black border border-zinc-700 rounded p-2">
+<button id="generateReport" class="btn green">Generate report</button>
+<button id="downloadCsv" class="btn green">Download CSV</button>
+</div>
+<div id="reportSummary" class="mt-4"></div>
+<p class="text-xs text-zinc-400 mt-3">CSV is a sales summary, not certified fiscal-device integration or an official tax filing.</p>
+</section>
+
+<section id="panel-team" class="panel card hidden">
+<h2 class="text-lg font-bold text-orange-400 mb-3">Team management</h2>
+<form id="teamForm" class="grid sm:grid-cols-3 gap-2">
+<input required id="teamName" class="bg-black border border-zinc-700 rounded p-2" placeholder="Username">
+<input required minlength="8" id="teamPin" type="password" class="bg-black border border-zinc-700 rounded p-2" placeholder="Temporary password">
+<select id="teamRole" class="bg-black border border-zinc-700 rounded p-2">
+<option value="sales">Salesperson</option>
+<option value="manager">Manager</option>
+</select>
+<button class="btn primary sm:col-span-3">Add team member</button>
+</form>
+<div id="teamList" class="mt-4 text-sm"></div>
+</section>
+</div>
+</main>
+
+<script>
+const API='/.netlify/functions/team', PAY_INFO='Pay $50 per month by EcoCash to: 0784061274. After paying, enter the confirmation code.';
+const ROLE_TABS={
+owner:['sales','stock','credit','close','analytics','website','zimra','team'],
+manager:['sales','stock','credit','close','analytics','website','zimra'],
+sales:['sales']
+};
+let token=localStorage.getItem('skyline_session')||'',state=null,activeTab='sales',lockTimer=null,scanner=null,lastReceipt=null,syncing=false;
+const $=id=>document.getElementById(id), qkeyBase='skyline_queue_v2';
+function qkey(){return state?.business?.code?qkeyBase+'_'+state.business.code:qkeyBase}
+function show(id,on){$(id).classList.toggle('hidden',!on)}
+function msg(id,text,ok=false){$(id).textContent=text;$(id).className='text-sm mt-3 '+(ok?'text-green-400':'text-red-400')}
+function money(v){return '$'+Number(v||0).toFixed(2)}
+function round2(v){return Math.round(Number(v||0)*100)/100}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmtDate(v){return new Date(v).toLocaleDateString([],{dateStyle:'medium'})}
+function queued(){try{return JSON.parse(localStorage.getItem(qkey())||'[]')}catch{return []}}
+function saveQueue(a){localStorage.setItem(qkey(),JSON.stringify(a));syncText()}
+function syncText(){
+$('syncStatus').textContent=navigator.onLine?'Online · queued sales: '+queued().length:'Offline · queued sales: '+queued().length+' (will sync when online)';
+$('syncStatus').className='text-sm mt-3 '+(navigator.onLine?'text-green-400':'text-amber-300');
+show('discardRejected',queued().some(x=>x.syncError))
+}
+async function request(action,data={},offlineOK=false){
+if(!navigator.onLine&&offlineOK){let e=new Error('offline');e.network=true;throw e}
+let r;
+try{
+r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({action,...data})})
+}catch{
+let e=new Error('Network error. Check your connection.');e.network=true;throw e
+}
+let j={};try{j=await r.json()}catch{}
+if(!r.ok||j.error){
+let e=new Error(j.error||'Request failed');e.locked=!!j.locked;e.suspended=!!j.suspended;e.status=r.status;e.auth=r.status===401;
+if(token&&j.suspended)forceLogout('Account suspended. Contact support.');
+else if(token&&j.locked)showLock();
+else if(token&&e.auth&&!['login','register','logout'].includes(action))forceLogout('Your session has ended. Please log in again.');
+throw e
+}
+return j
+}
+function forceLogout(t){stopLock();stopScanner();token='';localStorage.removeItem('skyline_session');state=null;showAuth();msg('loginMsg',t)}
+function stopLock(){if(lockTimer){clearInterval(lockTimer);lockTimer=null}}
+function showAuth(){show('auth',true);show('app',false);show('lock',false);$('identity').textContent='Not signed in'}
+async function showLock(){
+stopLock();show('auth',false);show('app',false);show('lock',true);$('payInfo').textContent=PAY_INFO;
+await updateLock();if(!lockTimer)lockTimer=setInterval(updateLock,30000)
+}
+async function updateLock(){
+try{
+let s=await request('status');$('identity').textContent=s.business.name+' · locked';
+if(s.subscription.state==='active'){stopLock();show('lock',false);await refresh();return}
+$('lockInfo').textContent='Subscription ended '+fmtDate(s.subscription.paidUntil)+'. Your records remain saved.';
+if(s.pendingPayment){$('lockPending').textContent='Payment '+s.pendingPayment.reference+' is awaiting approval.';$('lockPending').classList.remove('hidden');show('payForm',false)}
+else{$('lockPending').classList.add('hidden');show('payForm',true)}
+}catch{}
+}
+$('payForm').onsubmit=async e=>{
+e.preventDefault();
+try{await request('submitPayment',{reference:$('payRef').value.trim()});e.target.reset();msg('payMsg','Payment submitted; waiting for approval.',true);await updateLock()}
+catch(x){msg('payMsg',x.message)}
+};
+function allowed(){return ROLE_TABS[state?.user?.role]||ROLE_TABS.sales}
+function tab(t){
+if(state&&!allowed().includes(t))t='sales';
+if(t!=='sales')stopScanner();
+activeTab=t;
+document.querySelectorAll('.panel').forEach(e=>e.classList.add('hidden'));
+$('panel-'+t).classList.remove('hidden');
+document.querySelectorAll('[data-tab]').forEach(b=>b.className='btn '+(b.dataset.tab===t?'primary':'secondary'))
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+
+async function refresh(){
+state=await request('getData');
+render();
+show('auth',false);
+show('lock',false);
+show('app',true);
+stopLock();
+$('identity').textContent=state.business.name+' · '+state.user.name+' ('+state.user.role+')';
+syncText();
+if(navigator.onLine)syncQueue();
+if(allowed().includes('website'))loadWebsiteConfig()
+}
+
+function render(){
+const allowedTabs=allowed();
+document.querySelectorAll('[data-tab]').forEach(b=>b.style.display=allowedTabs.includes(b.dataset.tab)?'':'none');
+if(!allowedTabs.includes(activeTab))tab('sales');
+const sub=state.subscription,days=Math.ceil((new Date(sub.paidUntil)-Date.now())/86400000);
+show('subBar',true);
+$('subBar').className='text-sm mt-4 rounded p-3 '+(days<=5?'bg-amber-900':'bg-zinc-900');
+$('subBar').textContent='Subscription until '+fmtDate(sub.paidUntil)+' · '+days+' days left';
+
+const stock=state.db.stock||[],sales=state.db.sales||[],closes=state.db.closes||[];
+const prevItem=$('saleItem').value;
+$('saleItem').innerHTML=stock.map(s=>`<option value="${esc(s.id)}">${esc(s.name)} (${s.qtyCurrent} available) · ${money(s.sell)}</option>`).join('');
+if(prevItem&&stock.some(s=>String(s.id)===prevItem))$('saleItem').value=prevItem;
+$('stockList').innerHTML=stock.length?stock.map(s=>`<div class="border-b border-zinc-700 py-2">${esc(s.name)} · ${s.qtyCurrent}/${s.qtyInitial} · Buy ${money(s.buy)} · Sell ${money(s.sell)} · Barcode ${esc(s.barcode||'—')}</div>`).join(''):'No stock yet.';
+
+$('takeList').innerHTML=stock.map(s=>`<label class="flex gap-3 items-center"><span class="flex-1">${esc(s.name)} (system ${s.qtyCurrent})</span><input data-count="${esc(s.id)}" min="0" type="number" class="bg-black border border-zinc-700 rounded p-2 w-28" placeholder="Actual"></label>`).join('');
+
+const today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Harare'}),todaySales=sales.filter(s=>s.date===today),expected=todaySales.reduce((a,s)=>a+Number(s.amountPaid||0),0);
+$('expected').textContent=money(expected);
+$('closeList').innerHTML=closes.slice(0,20).map(c=>`<div class="border-b border-zinc-700 py-2">${esc(c.date)} · ${esc(c.userName)} · expected ${money(c.expected)} · handed ${money(c.handed)} · variance ${money(c.shortage)}</div>`).join('');
+
+const total=sales.reduce((a,s)=>a+s.total,0),short=closes.reduce((a,c)=>a+c.shortage,0),stockVal=stock.reduce((a,s)=>a+s.qtyCurrent*(s.buy||0),0);
+$('stats').innerHTML=[['Sales',money(total)],['Day-close variance',money(short)],['Stock cost',money(stockVal)],['Transactions',String(sales.length)]].map(x=>`<div class="bg-zinc-900 rounded p-3"><div class="text-xs text-zinc-400">${x[0]}</div><b class="text-orange-400">${x[1]}</b></div>`).join('');
+
+let people={};
+sales.forEach(s=>people[s.userName]=(people[s.userName]||0)+s.total);
+$('byPerson').innerHTML=Object.keys(people).map(n=>`<div class="border-b border-zinc-700 py-2">${esc(n)} · ${money(people[n])}</div>`).join('')||'No sales yet.';
+$('recentSales').innerHTML=sales.slice(0,50).map(s=>`<div class="border-b border-zinc-700 py-2">${esc(s.date)} · ${esc(s.userName)} · ${esc(s.item)} × ${s.qty} · ${money(s.total)} · ${s.credit?'CREDIT':'paid'} · ${esc(s.receipt)}</div>`).join('')||'No sales yet.';
+$('teamList').innerHTML=(state.db.users||[]).map(u=>`<div class="border-b border-zinc-700 py-2">${esc(u.name)} · ${esc(u.role)}</div>`).join('');
+renderCredits();
+updatePreview();
+syncText()
+}
+
+function calcTotals(item,qty,vatOn){
+const net=round2((item?item.sell:0)*qty),
+vat=vatOn?round2(net*Number(state?.vatRate??0.15)):0;
+return{net,vat,total:round2(net+vat)}
+}
+function updatePreview(){
+if(!state)return;
+let s=state.db.stock.find(x=>String(x.id)===$('saleItem').value),q=Math.max(0,Number($('saleQty').value||0)),t=calcTotals(s,q,$('vatEnabled').checked);
+$('available').textContent=s?s.qtyCurrent:'—';
+$('netPreview').textContent=money(t.net);
+$('vatPreview').textContent=money(t.vat);
+$('totalPreview').textContent=money(t.total)
+}
+$('saleItem').onchange=updatePreview;
+$('saleQty').oninput=updatePreview;
+$('vatEnabled').onchange=updatePreview;
+
+function whatsapp(phone,text){
+let p=String(phone||'').replace(/[^\d]/g,'');
+if(p.startsWith('0'))p='263'+p.slice(1);
+if(!p)return '';
+return 'https://wa.me/'+p+'?text='+encodeURIComponent(text)
+}
+function receiptText(s){
+return `${state.business.name}\nReceipt: ${s.receipt}\nDate: ${s.date}\nItem: ${s.item} x ${s.qty}\nNet: ${money(s.net)}\nVAT: ${money(s.vat)}\nTOTAL: ${money(s.total)}\n${s.credit?'Credit sale. Outstanding: '+money(s.balanceDue):'Thank you for your purchase!'}`
+}
+function renderCredits(){
+let credits=(state.db.sales||[]).filter(s=>s.credit&&Number(s.balanceDue)>0);
+$('creditList').innerHTML=credits.length?credits.map(s=>`<div class="border border-zinc-700 rounded p-3" data-sale="${esc(s.id)}"><b>${esc(s.customer||'Customer')}</b> · ${esc(s.item)} · Receipt ${esc(s.receipt)}<p class="text-sm">Due ${esc(s.dueDate||'not set')} · Outstanding <b>${money(s.balanceDue)}</b> / Total ${money(s.total)}</p><div class="flex flex-wrap gap-2 mt-2"><input class="bg-black border border-zinc-700 rounded p-2 w-32" type="number" min=".01" max="${Number(s.balanceDue)}" step=".01" data-payamount placeholder="Payment amount"><button class="btn green" data-act="pay">Record payment</button><button class="btn secondary" data-act="remind">WhatsApp reminder</button></div></div>`).join(''):'No outstanding credit balances.'
+}
+$('creditList').onclick=async e=>{
+const btn=e.target.closest('button[data-act]');if(!btn)return;
+const card=btn.closest('[data-sale]'),sid=card.dataset.sale;
+if(btn.dataset.act==='pay'){
+const amount=Number(card.querySelector('[data-payamount]').value);
+if(!(amount>0)){alert('Enter a payment amount greater than zero.');return}
+btn.disabled=true;
+try{await request('creditPayment',{saleId:sid,amount});await refresh();tab('credit')}
+catch(x){alert(x.message);btn.disabled=false}
+}else{
+let s=state.db.sales.find(x=>String(x.id)===sid);if(!s)return;
+let text=`Hello ${s.customer||'customer'}, this is a payment reminder from ${state.business.name}. Your outstanding balance for receipt ${s.receipt} is ${money(s.balanceDue)}. Please contact us if you have already paid. Thank you.`;
+let url=whatsapp(s.customerPhone,text);
+if(!url){alert('No customer WhatsApp number was saved for this sale.');return}
+window.open(url,'_blank','noopener')
+}
+};
+
+async function syncQueue(){
+if(syncing||!navigator.onLine||!token||!state)return;
+let a=queued();if(!a.length){syncText();return}
+syncing=true;
+let keep=[],rejected=[];
+try{
+for(let i=0;i<a.length;i++){
+const item=a[i];
+try{await request('sale',{...item,offlineSync:true})}
+catch(e){
+if(e.network||e.locked||e.suspended||e.auth||(e.status||0)>=500){keep.push(...a.slice(i));break}
+keep.push({...item,syncError:e.message});rejected.push(e.message)
+}
+}
+saveQueue(keep);
+if(keep.length!==a.length){try{state=await request('getData');render()}catch{}}
+if(rejected.length)$('notice').textContent=rejected.length+' queued sale(s) were rejected by the server: '+rejected[0]+'. They are still saved on this device.'
+}finally{syncing=false}
+}
+window.addEventListener('online',()=>{syncText();syncQueue()});
+window.addEventListener('offline',syncText);
+$('discardRejected').onclick=()=>{
+if(!confirm('Remove the queued sales that the server rejected? This cannot be undone.'))return;
+saveQueue(queued().filter(x=>!x.syncError))
+};
+
+$('registerForm').onsubmit=async e=>{
+e.preventDefault();
+try{
+let j=await request('register',{businessName:$('regBusiness').value.trim(),ownerName:$('regOwner').value.trim(),pin:$('regPin').value});
+token=j.token;
+localStorage.setItem('skyline_session',token);
+await refresh();
+alert('Business code: '+j.business.code+' — save it safely.')
+}catch(x){msg('regMsg',x.message)}
+};
+$('loginForm').onsubmit=async e=>{
+e.preventDefault();
+try{
+let j=await request('login',{businessCode:$('loginCode').value.trim(),name:$('loginName').value.trim(),pin:$('loginPin').value});
+token=j.token;
+localStorage.setItem('skyline_session',token);
+await refresh()
+}catch(x){if(!x.locked)msg('loginMsg',x.message)}
+};
+async function logoutNow(){
+// Tell the server to end this login (also signs this user out on their other devices)
+if(token&&navigator.onLine){
+try{await Promise.race([request('logout'),new Promise(r=>setTimeout(r,4000))])}catch{}
+}
+stopLock();stopScanner();token='';localStorage.removeItem('skyline_session');state=null;showAuth()
+}
+$('logout').onclick=logoutNow;
+$('lockLogout').onclick=logoutNow;
+
+$('stockForm').onsubmit=async e=>{
+e.preventDefault();
+try{
+await request('addStock',{name:$('itemName').value.trim(),qty:Number($('itemQty').value),buy:Number($('itemBuy').value),sell:Number($('itemSell').value),barcode:$('itemBarcode').value.trim()});
+e.target.reset();await refresh();tab('stock')
+}catch(x){alert(x.message)}
+};
+
+function queueSale(payload,item){
+let a=queued();a.push(payload);saveQueue(a);
+const t=calcTotals(item,payload.qty,payload.vatEnabled);
+lastReceipt={...payload,item:item.name,receipt:'PENDING-'+payload.clientSaleId,net:t.net,vat:t.vat,total:t.total,credit:payload.credit,balanceDue:payload.credit?t.total:0};
+$('receiptActions').innerHTML='<p class="text-amber-300">Sale queued on this device ('+money(t.total)+' incl. VAT '+money(t.vat)+'). Final receipt and stock confirmation are pending until synchronisation.</p>'
+}
+
+$('saleForm').onsubmit=async e=>{
+e.preventDefault();
+let item=state?.db.stock.find(s=>String(s.id)===$('saleItem').value);
+if(!item){alert('Add stock first.');return}
+const qty=Number($('saleQty').value);
+if(!Number.isInteger(qty)||qty<1){alert('Quantity must be a whole number of at least 1.');return}
+if(navigator.onLine&&qty>Number(item.qtyCurrent)){alert('Only '+item.qtyCurrent+' available in stock.');return}
+const form=e.target,btn=$('saveSaleBtn');
+let payload={
+clientSaleId:crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random(),
+itemId:item.id,
+qty,
+customer:$('customer').value.trim(),
+customerPhone:$('customerPhone').value.trim(),
+barcode:$('saleBarcode').value.trim(),
+paymentRef:$('ecoCode').value.trim(),
+tin:$('tin').value.trim(),
+credit:$('creditSale').checked,
+dueDate:$('creditDue').value,
+vatEnabled:$('vatEnabled').checked
+};
+if(!navigator.onLine){
+queueSale(payload,item);form.reset();$('vatEnabled').checked=true;updatePreview();return
+}
+btn.disabled=true;
+try{
+let j=await request('sale',payload);
+lastReceipt=j.sale||null;
+form.reset();$('vatEnabled').checked=true;
+await refresh();tab('sales');
+$('notice').textContent='Sale saved. Receipt '+(j.sale?.receipt||j.receipt||'created')+'.';
+if(j.sale&&!j.duplicate){
+let s=j.sale,url=whatsapp(s.customerPhone,receiptText(s));
+$('receiptActions').innerHTML=`<p class="text-green-400">Receipt ${esc(s.receipt)} saved.</p>${url?`<a class="btn green inline-block mt-2" target="_blank" rel="noopener" href="${esc(url)}">Send receipt on WhatsApp</a>`:'<p class="text-sm text-zinc-400">Add a customer WhatsApp number to send the receipt.</p>'}`
+}
+}catch(x){
+if(x.network){
+queueSale(payload,item);form.reset();$('vatEnabled').checked=true;updatePreview()
+}else alert(x.message)
+}finally{btn.disabled=false}
+};
+
+$('saveTake').onclick=async()=>{
+try{
+let counts={};
+document.querySelectorAll('[data-count]').forEach(i=>{if(i.value!=='')counts[i.dataset.count]=Number(i.value)});
+if(!Object.keys(counts).length){alert('Enter at least one actual count.');return}
+let r=await request('stockTake',{counts});
+await refresh();alert('Stock take saved. Variances: '+r.variances.length)
+}catch(x){alert(x.message)}
+};
+
+$('closeForm').onsubmit=async e=>{
+e.preventDefault();
+try{
+let r=await request('closeDay',{handed:Number($('handed').value)});
+e.target.reset();
+await refresh();alert('Day close saved. Variance: '+money(r.close?.shortage))
+}catch(x){alert(x.message)}
+};
+
+$('teamForm').onsubmit=async e=>{
+e.preventDefault();
+try{
+await request('addUser',{name:$('teamName').value.trim(),pin:$('teamPin').value,role:$('teamRole').value});
+e.target.reset();await refresh()
+}catch(x){alert(x.message)}
+};
+
+let websiteConfig=null;
+function trackerSnippet(config){
+if(!config?.trackingId)return '';
+const endpoint=location.origin+API;
+return `<script>(function(){var sid=${JSON.stringify(config.trackingId)},endpoint=${JSON.stringify(endpoint)};var vid='';try{vid=localStorage.getItem('skyline_web_visitor')||'';if(!vid){vid=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2));localStorage.setItem('skyline_web_visitor',vid)}}catch(e){vid='session-'+Date.now()}var payload={action:'websiteTrack',trackingId:sid,visitorId:vid,page:location.pathname,title:document.title||'',referrer:document.referrer||''};try{navigator.sendBeacon(endpoint,new Blob([JSON.stringify(payload)],{type:'text/plain;charset=UTF-8'}))}catch(e){fetch(endpoint,{method:'POST',mode:'no-cors',body:JSON.stringify(payload),keepalive:true})}})();<\/script>`
+}
+
+async function loadWebsiteConfig(){
+try{
+let r=await request('websiteConfigGet');
+websiteConfig=r.config||null;
+$('websiteUrl').value=websiteConfig?.websiteUrl||'';
+$('trackingSnippet').value=trackerSnippet(websiteConfig);
+if(websiteConfig?.websiteUrl){
+$('websiteMsg').textContent='Website saved. Add the tracking code to your website.';
+$('websiteMsg').className='text-sm mt-2 text-green-400'
+}
+await loadWebsiteStats()
+}catch(e){$('websiteMsg').textContent=e.message}
+}
+$('websiteForm').onsubmit=async e=>{
+e.preventDefault();
+try{
+let r=await request('websiteConfigSave',{websiteUrl:$('websiteUrl').value.trim()});
+websiteConfig=r.config;
+$('trackingSnippet').value=trackerSnippet(websiteConfig);
+msg('websiteMsg','Website saved for this business. Copy the tracking code and install it on this website. Only one website can be tracked per business.',true);
+await loadWebsiteStats()
+}catch(x){msg('websiteMsg',x.message)}
+};
+$('copyTracking').onclick=async()=>{
+if(!$('trackingSnippet').value){msg('websiteMsg','Save a valid website address first.');return}
+try{
+await navigator.clipboard.writeText($('trackingSnippet').value);
+msg('websiteMsg','Tracking code copied. Paste it before </body> on your company website.',true)
+}catch(e){
+$('trackingSnippet').focus();$('trackingSnippet').select();
+msg('websiteMsg','Select and copy the tracking code above.')
+}
+};
+$('loadWebsiteStats').onclick=loadWebsiteStats;
+
+async function loadWebsiteStats(){
+if(!state||!allowed().includes('website'))return;
+try{
+let r=await request('websiteAnalytics');
+websiteConfig=r.config||websiteConfig;
+$('websiteUrl').value=websiteConfig?.websiteUrl||$('websiteUrl').value;
+$('trackingSnippet').value=trackerSnippet(websiteConfig);
+let a=r.analytics||{},daily=a.daily||[],max=Math.max(1,...daily.map(d=>d.views||0));
+let bars=daily.map(d=>`<div class="flex items-center gap-2 text-xs"><span class="w-20 shrink-0 text-zinc-400">${esc(String(d.date).slice(5))}</span><div class="bg-zinc-800 rounded h-4 flex-1 overflow-hidden"><div class="bg-orange-500 h-4 rounded" style="width:${Math.max(0,Math.round(((d.views||0)/max)*100))}%"></div></div><b class="w-8 text-right">${d.views||0}</b></div>`).join('');
+let pages=(a.pages||[]).map(x=>`<div class="flex justify-between gap-3 border-b border-zinc-700 py-2 text-sm"><span class="break-all">${esc(x.page)}</span><b>${x.views}</b></div>`).join('')||'<p class="text-sm text-zinc-500">No page views recorded yet.</p>';
+let refs=(a.referrers||[]).map(x=>`<div class="flex justify-between gap-3 border-b border-zinc-700 py-2 text-sm"><span class="break-all">${esc(x.source)}</span><b>${x.views}</b></div>`).join('')||'<p class="text-sm text-zinc-500">No referral sources recorded yet.</p>';
+let cities=(a.cities||[]).map(x=>`<div class="flex justify-between gap-3 border-b border-zinc-700 py-2 text-sm"><span class="break-all">${esc(x.city)}</span><b>${x.views}</b></div>`).join('')||'<p class="text-sm text-zinc-500">No city data yet. City appears after real visitors (not localhost).</p>';
+$('websiteStats').innerHTML=`<div class="grid sm:grid-cols-4 gap-3"><div class="bg-zinc-900 rounded p-3"><div class="text-xs text-zinc-400">Page views · 30 days</div><b class="text-2xl text-orange-400">${a.pageViews||0}</b></div><div class="bg-zinc-900 rounded p-3"><div class="text-xs text-zinc-400">Unique browsers · approx.</div><b class="text-2xl text-orange-400">${a.uniqueVisitors||0}</b></div><div class="bg-zinc-900 rounded p-3"><div class="text-xs text-zinc-400">Top City</div><b class="text-lg text-green-400">${esc(a.cities?.[0]?.city||'—')}</b></div><div class="bg-zinc-900 rounded p-3"><div class="text-xs text-zinc-400">Active tracking</div><b class="text-lg ${websiteConfig?.trackingId?'text-green-400':'text-amber-300'}">${websiteConfig?.trackingId?'Configured':'Not configured'}</b></div></div><h3 class="font-bold mt-5 mb-2">Daily page views</h3><div class="space-y-2">${bars||'<p class="text-sm text-zinc-500">No data yet.</p>'}</div><div class="grid md:grid-cols-3 gap-5 mt-5"><div><h3 class="font-bold mb-2">Most visited pages</h3>${pages}</div><div><h3 class="font-bold mb-2">Referral sources</h3>${refs}</div><div><h3 class="font-bold mb-2">Visitor Cities</h3>${cities}</div></div><p class="text-xs text-zinc-500 mt-4">City tracking uses visitor IP location (Netlify geo). Localhost shows as Unknown. Real website visitors will show Harare, Bulawayo, etc.</p>`
+}catch(e){$('websiteStats').innerHTML=`<p class="text-red-400 text-sm">${esc(e.message)}</p>`}
+}
+
+function report(){
+let month=$('month').value||new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Harare'}).slice(0,7),ss=state.db.sales.filter(s=>String(s.date).startsWith(month)).reverse();
+let net=ss.reduce((a,s)=>a+s.net,0),vat=ss.reduce((a,s)=>a+s.vat,0),total=ss.reduce((a,s)=>a+s.total,0);
+$('reportSummary').innerHTML=`<p>Month: ${esc(month)}</p><p>Net: <b>${money(net)}</b></p><p>VAT: <b>${money(vat)}</b></p><p>Total: <b>${money(total)}</b></p><p>Transactions: ${ss.length}</p>`;
+return{month,ss}
+}
+$('generateReport').onclick=report;
+function csvCell(v){
+let s=String(v??'');
+// Neutralise spreadsheet formula injection (=, +, -, @) in text values
+if(typeof v==='string'&&/^[=+\-@\t\r]/.test(s))s="'"+s;
+return '"'+s.replace(/"/g,'""')+'"'
+}
+$('downloadCsv').onclick=()=>{
+let{month,ss}=report(),rows=[['Date','Time','Receipt','Employee','Item','Qty','Net','VAT','Total','Customer','Customer phone','TIN','Payment reference','Credit','Balance due'],...ss.map(s=>[s.date,s.time,s.receipt,s.userName,s.item,s.qty,s.net,s.vat,s.total,s.customer,s.customerPhone,s.tin,s.paymentRef,s.credit,s.balanceDue])],csv='\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),a=document.createElement('a');
+a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+a.download='Skyline-sales-'+month+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+};
+
+$('scanBarcode').onclick=async()=>{
+if(!navigator.mediaDevices?.getUserMedia||!window.ZXing){$('scanMsg').textContent='Camera scanning is unavailable. Enter the barcode manually.';return}
+if(scanner)stopScanner();
+try{
+scanner=new ZXing.BrowserMultiFormatReader();
+show('barcodeVideo',true);show('stopScan',true);
+$('scanMsg').textContent='Allow camera access and point it at the barcode.';
+await scanner.decodeFromVideoDevice(undefined,'barcodeVideo',(result,err)=>{
+if(result){
+let code=result.getText();$('saleBarcode').value=code;
+let s=state?.db.stock.find(x=>x.barcode&&x.barcode===code);
+if(s){$('saleItem').value=s.id;$('scanMsg').textContent='Scanned: '+code}
+else $('scanMsg').textContent='Scanned: '+code+' (no matching item in stock)';
+stopScanner();updatePreview()
+}
+})
+}catch(e){
+$('scanMsg').textContent='Camera could not start. Use HTTPS and allow camera permission, or type the barcode.';
+stopScanner()
+}
+};
+function stopScanner(){if(scanner){try{scanner.reset()}catch{}scanner=null}show('barcodeVideo',false);show('stopScan',false)}
+$('stopScan').onclick=stopScanner;
+$('month').value=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Harare'}).slice(0,7);
+window.addEventListener('storage',e=>{if(e.key&&e.key.startsWith(qkeyBase))syncText()});
+
+(async()=>{
+syncText();
+if(token){
+try{await refresh()}
+catch(e){if(!e.locked&&!e.suspended&&!e.network){token='';localStorage.removeItem('skyline_session')}}
+}
+})();
+</script>
+</body>
+</html>
