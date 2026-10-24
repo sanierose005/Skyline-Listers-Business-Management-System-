@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Skyline Listers: stock, sales, day close and monthly VAT reports for shops in Zimbabwe.">
+<title>Skyline Listers</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+[hidden]{display:none!important}
+:root {
+  --bg: #0d0c0b;
+  --surface: #171513;
+  --line: #2e2a25;
+  --fg: #f5f2ee;
+  --muted: #a39b91;
+  --accent: #f97316;
+  --accent-ink: #1a0f05;
+  --accent-text: #fb923c;
+  --warn-bg: #3a2a0c;
+  --warn-fg: #fcd34d;
+  --ok-bg: #12301d;
+  --ok-fg: #86efac;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Figtree", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #faf8f5;
+    --surface: #ffffff;
+    --line: #e6e0d8;
+    --fg: #1c1814;
+    --muted: #675e54;
+    --accent: #ea580c;
+    --accent-ink: #1a0f05;
+    --accent-text: #c2410c;
+    --warn-bg: #fef3c7;
+    --warn-fg: #7c4a03;
+    --ok-bg: #dcfce7;
+    --ok-fg: #14532d;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #faf8f5;
+  --surface: #ffffff;
+  --line: #e6e0d8;
+  --fg: #1c1814;
+  --muted: #675e54;
+  --accent: #ea580c;
+  --accent-ink: #1a0f05;
+  --accent-text: #c2410c;
+  --warn-bg: #fef3c7;
+  --warn-fg: #7c4a03;
+  --ok-bg: #dcfce7;
+  --ok-fg: #14532d;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.6;
+  padding-block: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1080px; margin-inline: auto; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.1; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+.label {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+
+.top {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding-block: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.brand { white-space: nowrap; font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; letter-spacing: -0.01em; }
+.brand span { color: var(--accent-text); }
+
+.cta {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent); color: var(--accent-ink);
+  font-weight: 600; font-size: 1rem; text-decoration: none;
+  padding: 13px 22px; border-radius: 8px; border: 0; cursor: pointer;
+  transition: transform .15s ease, filter .15s ease;
+}
+.cta:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.cta.small { padding: 9px 16px; font-size: 0.95rem; }
+.ghost {
+  display: inline-flex; align-items: center; padding: 13px 4px;
+  color: var(--fg); font-weight: 500; text-decoration: underline;
+  text-decoration-color: var(--line); text-underline-offset: 5px;
+}
+.ghost:hover { text-decoration-color: var(--accent); }
+.linknote { margin-top: 12px; font-size: 0.9rem; color: var(--warn-fg); background: var(--warn-bg); padding: 8px 12px; border-radius: 6px; display: inline-block; }
+
+.hero {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 48px; align-items: center;
+  padding-block: 64px 72px;
+}
+.hero h1 { font-size: clamp(2.3rem, 6vw, 3.9rem); font-weight: 800; letter-spacing: -0.025em; margin-top: 16px; }
+.hero .lede { margin-top: 20px; font-size: 1.15rem; color: var(--muted); max-width: 34em; }
+.actions { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+
+.sample { display: grid; gap: 14px; min-width: 0; }
+.receipt, .close {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 10px; padding: 20px;
+  font-family: var(--font-mono); font-size: 0.88rem; line-height: 1.7;
+  font-variant-numeric: tabular-nums;
+}
+.receipt .head { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); }
+.receipt .rule { border: 0; border-top: 1px dashed var(--line); margin: 12px 0; }
+.row { display: flex; justify-content: space-between; gap: 12px; }
+.row.total { font-weight: 500; font-size: 1rem; }
+.row .k { min-width: 0; }
+.close .title { color: var(--muted); margin-bottom: 6px; }
+.pill { display: inline-block; padding: 1px 9px; border-radius: 99px; font-size: 0.78rem; }
+.pill.ok { background: var(--ok-bg); color: var(--ok-fg); }
+.pill.warn { background: var(--warn-bg); color: var(--warn-fg); }
+.example-tag { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); text-align: right; }
+
+section { padding-block: 64px; border-top: 1px solid var(--line); }
+.section-head { display: grid; gap: 12px; margin-bottom: 36px; max-width: 40em; }
+.section-head h2 { font-size: clamp(1.7rem, 4vw, 2.5rem); font-weight: 800; letter-spacing: -0.02em; }
+.section-head p { color: var(--muted); }
+
+.features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px; margin: 0; padding: 0; list-style: none; }
+.features li { padding-block: 22px; border-top: 1px solid var(--line); min-width: 0; }
+.features h3 { font-size: 1.2rem; font-weight: 600; margin-bottom: 6px; }
+.features p { color: var(--muted); }
+
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 480px; }
+th, td { text-align: left; padding: 16px 20px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+td:first-child { font-weight: 600; white-space: nowrap; }
+
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { counter-increment: step; min-width: 0; }
+.steps li::before {
+  content: counter(step);
+  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--accent); color: var(--accent-ink);
+  font-family: var(--font-mono); font-weight: 500; margin-bottom: 14px;
+}
+.steps h3 { font-size: 1.15rem; font-weight: 600; margin-bottom: 6px; }
+.steps p { color: var(--muted); }
+
+.price {
+  display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 32px 56px; align-items: center;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 32px;
+}
+.amount { font-family: var(--font-display); font-weight: 800; font-size: clamp(2.2rem, 6vw, 3.2rem); line-height: 1; letter-spacing: -0.03em; }
+.amount small { display: block; font-family: var(--font-body); font-weight: 500; font-size: 1rem; color: var(--muted); letter-spacing: 0; margin-top: 8px; }
+.price ul { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; color: var(--muted); }
+.price li::marker { color: var(--accent-text); }
+
+.notice { font-size: 0.95rem; color: var(--muted); max-width: 46em; }
+
+.final { text-align: left; display: grid; gap: 20px; justify-items: start; }
+.final h2 { font-size: clamp(1.9rem, 5vw, 3rem); font-weight: 800; letter-spacing: -0.02em; }
+
+footer { padding-block: 28px 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; }
+
+.nav { display: flex; align-items: center; gap: 20px; }
+.navlink { font-weight: 500; text-decoration: none; color: var(--muted); }
+.navlink:hover { color: var(--fg); }
+
+.guide { display: grid; gap: 12px; }
+.guide details { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); min-width: 0; }
+.guide summary {
+  cursor: pointer; list-style: none; padding: 18px 20px;
+  font-family: var(--font-display); font-weight: 600; font-size: 1.15rem;
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+}
+.guide summary::-webkit-details-marker { display: none; }
+.guide summary::after { content: "+"; font-family: var(--font-mono); color: var(--accent-text); font-size: 1.3rem; }
+.guide details[open] summary::after { content: "\2212"; }
+.guide .body { padding: 0 20px 22px; display: grid; gap: 14px; max-width: 48em; min-width: 0; }
+.guide .body p, .guide .body li { color: var(--muted); }
+.guide .body ol, .guide .body ul { margin: 0; padding-left: 1.3em; display: grid; gap: 8px; }
+.guide .body strong { color: var(--fg); font-weight: 600; }
+.guide .table-scroll { background: var(--bg); }
+.guide table { min-width: 460px; }
+.guide th, .guide td { padding: 12px 16px; }
+
+@media (max-width: 760px) {
+  .nav { gap: 14px; }
+  .navlink { display: none; }
+  .brand { font-size: 1.15rem; }
+  body { font-size: 16px; }
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-block: 40px 48px; }
+  .features { grid-template-columns: minmax(0, 1fr); }
+  .steps { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .price { grid-template-columns: minmax(0, 1fr); padding: 24px; }
+  section { padding-block: 48px; }
+  td:first-child { white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cta { transition: none; }
+  .cta:hover { transform: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">Skyline <span>Listers</span></div>
+    <nav class="nav">
+      <a class="navlink" href="#guide">User guide</a>
+      <a class="cta small" data-app-link href="#">Open the system</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <div>
+      <p class="label">Stock, sales and VAT for your shop</p>
+      <h1>Know what sold, what is left, and what was handed in.</h1>
+      <p class="lede">Skyline Listers records every sale with VAT, tracks your stock, and checks the till at the end of each day. Each business gets its own private workspace that works in any browser, on a phone or a computer.</p>
+      <div class="actions">
+        <a class="cta" data-app-link href="#">Open Skyline Listers</a>
+        <a class="ghost" href="#features">See what it does</a>
+        <a class="ghost" href="#guide">Read the user guide</a>
+      </div>
+      <p class="linknote" id="linknote" hidden>The link to the system is being added to this page.</p>
+    </div>
+
+    <div class="sample" aria-label="Example receipt and day close">
+      <div class="receipt">
+        <div class="head"><span>Receipt SL-0142</span><span>Example</span></div>
+        <hr class="rule">
+        <div class="row"><span class="k">Maize meal 10kg × 4</span><span>$6.50 each</span></div>
+        <hr class="rule">
+        <div class="row"><span>Net</span><span>$26.00</span></div>
+        <div class="row"><span>VAT 15%</span><span>$3.90</span></div>
+        <div class="row total"><span>Total</span><span>$29.90</span></div>
+      </div>
+      <div class="close">
+        <div class="title">Day close · Example</div>
+        <div class="row"><span>Expected</span><span>$380.00</span></div>
+        <div class="row"><span>Handed in</span><span>$372.00</span></div>
+        <div class="row"><span>Variance</span><span class="pill warn">$8.00 short</span></div>
+      </div>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="section-head">
+      <p class="label">Services</p>
+      <h2>Everything you need to run the till and the shelves</h2>
+      <p>Eight tools in one system, built around how a shop with staff actually works.</p>
+    </div>
+    <ul class="features">
+      <li>
+        <h3>Sell with VAT worked out</h3>
+        <p>Pick an item and a quantity. The app adds 15% VAT and shows net, VAT and total before you save. Add the customer, their TIN and a unique payment reference such as an EcoCash code.</p>
+      </li>
+      <li>
+        <h3>Stock control</h3>
+        <p>Add items with a buy price and a selling price before VAT. Quantities drop automatically with every sale, so the shelf list stays current.</p>
+      </li>
+      <li>
+        <h3>Stock take</h3>
+        <p>Count what is on the shelf and type it in. Any difference from the system is logged as a variance for you to follow up.</p>
+      </li>
+      <li>
+        <h3>Day close</h3>
+        <p>Enter the amount handed in at the end of the day. The app compares it with the day's sales and records the variance against the person who closed.</p>
+      </li>
+      <li>
+        <h3>Analytics</h3>
+        <p>See total sales, stock cost value, day-close variance and number of transactions. Sales by employee show who is selling, and a list shows the latest sales.</p>
+      </li>
+      <li>
+        <h3>Monthly reports and CSV</h3>
+        <p>Pick a month to see net sales, VAT estimate, total and transaction count. Download every sale of the month as a CSV file that opens in Excel or Google Sheets.</p>
+      </li>
+      <li>
+        <h3>Team and roles</h3>
+        <p>The owner adds salespeople and managers. Each person sees only the tabs their role allows, so staff cannot see stock costs, takings or reports.</p>
+      </li>
+      <li>
+        <h3>A private workspace per business</h3>
+        <p>Every business signs in with its own business code, username and password. Your sales and stock live in your workspace and nobody else's.</p>
+      </li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <p class="label">Roles</p>
+      <h2>Give each person the access they need</h2>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Role</th><th>Can use</th></tr></thead>
+        <tbody>
+          <tr><td>Salesperson</td><td>Sell</td></tr>
+          <tr><td>Manager</td><td>Sell, Stock, Day close, Analytics, Reports / CSV</td></tr>
+          <tr><td>Owner</td><td>Everything a manager can use, plus Team</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <p class="label">Getting started</p>
+      <h2>Selling in a few minutes</h2>
+    </div>
+    <ol class="steps">
+      <li>
+        <h3>Register your business</h3>
+        <p>Enter the business name, your name and a password of at least 8 characters. Write down the business code the app gives you.</p>
+      </li>
+      <li>
+        <h3>Add your stock</h3>
+        <p>List each item with its opening quantity, buy price and selling price before VAT.</p>
+      </li>
+      <li>
+        <h3>Sell, then close the day</h3>
+        <p>Record sales through the day. At closing time, enter the amount handed in and check the variance.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <p class="label">Subscription</p>
+      <h2>One monthly subscription for the whole business</h2>
+    </div>
+    <div class="price">
+      <div class="amount">Monthly<small>subscription, paid by EcoCash</small></div>
+      <ul>
+        <li>Pay by EcoCash, then enter the confirmation code in the app.</li>
+        <li>Your business unlocks once the payment is confirmed.</li>
+        <li>If a month lapses, the app locks but your records stay safe until you pay again.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="guide">
+    <div class="section-head">
+      <p class="label">User guide</p>
+      <h2>How to use Skyline Listers</h2>
+      <p>Step-by-step instructions for every part of the system. Tap a topic to open it.</p>
+    </div>
+    <div class="guide">
+      <details open>
+        <summary>1. Overview</summary>
+        <div class="body">
+          <p>Skyline Listers manages stock, sales, staff and monthly sales reports for your business in any web browser. Each business gets its own private workspace, so you only ever see your own data. The app has six tabs, and the ones you see depend on your role.</p>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Tab</th><th>What it does</th><th>Who sees it</th></tr></thead>
+              <tbody>
+                <tr><td>Sell</td><td>Record a sale, with VAT added</td><td>Everyone</td></tr>
+                <tr><td>Stock</td><td>Add items, check levels, do a stock take</td><td>Owner, manager</td></tr>
+                <tr><td>Day close</td><td>Reconcile the day's takings</td><td>Owner, manager</td></tr>
+                <tr><td>Analytics</td><td>Totals, sales by employee, recent sales</td><td>Owner, manager</td></tr>
+                <tr><td>Reports / CSV</td><td>Monthly sales summary and download</td><td>Owner, manager</td></tr>
+                <tr><td>Team</td><td>Add staff and set their role</td><td>Owner only</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Access is by monthly subscription, paid by EcoCash (see topic 9). VAT is shown as an estimate at 15%. The monthly report is a sales summary, not a certified ZIMRA fiscal-device integration or an official tax filing.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>2. Registering and logging in</summary>
+        <div class="body">
+          <p>The business owner registers once. Staff then log in with accounts the owner creates.</p>
+          <p><strong>To register a business:</strong></p>
+          <ol>
+            <li>Open the Skyline Listers website.</li>
+            <li>Under Register a business, enter the business name, your name as owner, and a password or PIN of at least 8 characters.</li>
+            <li>Tap Create private business.</li>
+            <li>Write down the business code shown on screen. You need it every time you log in.</li>
+          </ol>
+          <p>To log in, enter the business code, your username and your password or PIN, then tap Login. The app remembers your session in that browser until you tap Log out. Always log out on a shared phone or computer.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>3. Recording a sale (Sell tab)</summary>
+        <div class="body">
+          <p>The Sell tab works out VAT for you. Selling prices are stored without VAT, and 15% is added on top.</p>
+          <ol>
+            <li>Choose the item. The list shows how many are available and the price.</li>
+            <li>Enter the quantity.</li>
+            <li>Optionally add the customer's name, the customer's TIN, and a payment reference such as an EcoCash code. A payment reference must be unique.</li>
+            <li>Check the box on the right: available stock, net amount, VAT estimate and total.</li>
+            <li>Tap Save sale. A "Sale saved" message confirms it.</li>
+          </ol>
+          <p>Example: an item priced at $100.00 (ex VAT) sold once shows net $100.00, VAT $15.00 and total $115.00. Always confirm the VAT rate and your tax requirements with ZIMRA.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>4. Stock and stock take (Stock tab)</summary>
+        <div class="body">
+          <p>The Stock tab is for owners and managers. It holds your item list and lets you check it against what is physically on the shelf.</p>
+          <p>To add stock, enter the item name, the opening quantity, the buy price and the selling price (ex VAT), then tap Add stock. The list shows each item's current quantity against its opening quantity, with buy and sell prices. Quantities drop automatically as you record sales.</p>
+          <p><strong>To do a stock take:</strong></p>
+          <ol>
+            <li>Count what is actually on the shelf.</li>
+            <li>Type each count in the Actual box beside the item. Leave an item blank to skip it.</li>
+            <li>Tap Save stock take. The app tells you how many variances were recorded.</li>
+          </ol>
+          <p>A variance is a difference between the system and your count. It is a flag to investigate, not proof of theft.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>5. Day close</summary>
+        <div class="body">
+          <p>Day close checks that the money handed in matches what the day's sales say it should be. Owners and managers use it at the end of each trading day.</p>
+          <ol>
+            <li>Open the Day close tab. Expected takings today shows today's sales less any amount already handed in.</li>
+            <li>Count the cash and payments being handed over.</li>
+            <li>Enter the Amount handed in and tap Submit day close.</li>
+            <li>The app saves the result and tells you the variance.</li>
+          </ol>
+          <p>Below the form, the list shows recent closes with the date, who closed, the expected amount, the amount handed in and the variance.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>6. Analytics</summary>
+        <div class="body">
+          <p>The Analytics tab shows how the business is doing, using your recorded sales, day closes and stock.</p>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Measure</th><th>What it tells you</th></tr></thead>
+              <tbody>
+                <tr><td>Sales</td><td>Total value of all recorded sales, VAT included</td></tr>
+                <tr><td>Day-close variance</td><td>Total difference between expected and handed-in takings</td></tr>
+                <tr><td>Stock cost value</td><td>Current quantity of each item times its buy price</td></tr>
+                <tr><td>Transactions</td><td>Number of sales recorded</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Below the tiles, Sales by employee shows each person's total, which helps you see who is selling and spot unusual gaps. Recent sales lists the latest 50 sales with date, employee, item, quantity, total and payment reference.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>7. Reports and CSV export</summary>
+        <div class="body">
+          <p>The Reports / CSV tab gives you a monthly sales summary you can use when preparing your VAT return.</p>
+          <ol>
+            <li>Pick the month.</li>
+            <li>Tap Generate report to see net sales, VAT estimate, total and number of transactions.</li>
+            <li>Tap Download CSV to save every sale of that month as a file named Skyline-sales-YYYY-MM.csv. It opens in Excel or Google Sheets.</li>
+          </ol>
+          <p>The CSV has these columns: date, time, receipt, employee, item, quantity, net, VAT, total, customer, TIN and payment reference.</p>
+          <p>This is a sales summary, not a certified ZIMRA fiscal-device integration or an official tax filing. Use the figures to prepare your return and confirm your obligations with ZIMRA.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>8. Team management</summary>
+        <div class="body">
+          <p>Only the owner sees the Team tab. To add someone, enter a username and a temporary password of at least 8 characters, choose a role and tap Add team member. Everyone you add appears in the list below the form.</p>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Role</th><th>Can use</th></tr></thead>
+              <tbody>
+                <tr><td>Salesperson</td><td>Sell only</td></tr>
+                <tr><td>Manager</td><td>Sell, Stock, Day close, Analytics, Reports / CSV</td></tr>
+                <tr><td>Owner</td><td>Everything, including Team</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Give staff the lowest role they need. Salespeople cannot see stock costs, takings or reports.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>9. Subscription and the lock screen</summary>
+        <div class="body">
+          <p>The subscription is paid monthly by EcoCash. While it is active, a bar at the top shows the date it runs until and the days left. The bar turns amber when 5 days or fewer remain.</p>
+          <p>When the subscription ends, the app shows a lock screen instead of your business. Your records are safe and are there when you return. Payment is only possible from the lock screen, so you cannot pay early while the subscription is still active.</p>
+          <p><strong>To unlock:</strong></p>
+          <ol>
+            <li>Pay the monthly subscription by EcoCash to the number shown on the lock screen.</li>
+            <li>Type the EcoCash confirmation code (at least 6 characters) into the box.</li>
+            <li>Tap Submit payment code.</li>
+            <li>Wait while the page shows that your code is waiting for confirmation. Once the payment is approved, the page unlocks by itself within about 30 seconds.</li>
+          </ol>
+          <p>Use the Log out button on the lock screen if you need to switch accounts.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>10. Troubleshooting and FAQ</summary>
+        <div class="body">
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Problem</th><th>What to do</th></tr></thead>
+              <tbody>
+                <tr><td>Cannot log in</td><td>Check the business code, username and password. The code is the one shown when you registered.</td></tr>
+                <tr><td>A tab is missing</td><td>Your role does not include it. Ask the owner to change your role.</td></tr>
+                <tr><td>Business is locked</td><td>The subscription has ended. Pay by EcoCash and submit the confirmation code.</td></tr>
+                <tr><td>Paid but still locked</td><td>Wait for the payment to be approved. The page checks every 30 seconds, so keep it open.</td></tr>
+                <tr><td>Message says account suspended</td><td>Contact support. You cannot use the account until it is cleared.</td></tr>
+                <tr><td>Sale will not save</td><td>Check the quantity against available stock, and make sure the payment reference has not been used before.</td></tr>
+                <tr><td>VAT looks different from my invoice</td><td>The app shows an estimate at 15%. Confirm the rate with ZIMRA.</td></tr>
+                <tr><td>Report shows no sales</td><td>Check the month you picked.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section>
+    <div class="final">
+      <h2>Ready to try Skyline Listers?</h2>
+      <a class="cta" data-app-link href="#">Open Skyline Listers</a>
+      <p class="notice">Skyline Listers produces a sales summary and a VAT estimate at 15%. It is not a certified ZIMRA fiscal device and does not file returns for you. Confirm your VAT rate and obligations with ZIMRA.</p>
+    </div>
+  </section>
+
+  <footer>Skyline Listers · Stock, sales and reporting for businesses in Zimbabwe</footer>
+</div>
+
+<script>
+  // Set this to the web address of the Skyline Listers system.
+  var APP_URL = "/app/";
+  var links = document.querySelectorAll("[data-app-link]");
+  var note = document.getElementById("linknote");
+  for (var i = 0; i < links.length; i++) {
+    if (APP_URL) {
+      links[i].href = APP_URL;
+      links[i].target = "_blank";
+      links[i].rel = "noopener";
+    } else {
+      links[i].addEventListener("click", function (e) {
+        e.preventDefault();
+        note.hidden = false;
+      });
+    }
+  }
+</script>
+
+</body>
+</html>
