@@ -19,6 +19,7 @@ input,select,textarea{color:white}
 .hidden{display:none!important}
 video{width:100%;max-height:260px;background:#000;border-radius:8px}
 </style>
+  <script>(function(){var sid="sky_6f221558300fb2aa607fd10b27abea56",endpoint="https://skyline-listers.pages.dev/api";var vid='';try{vid=localStorage.getItem('skyline_web_visitor')||'';if(!vid){vid=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2));localStorage.setItem('skyline_web_visitor',vid)}}catch(e){vid='session-'+Date.now()}var payload={action:'websiteTrack',trackingId:sid,visitorId:vid,page:location.pathname,title:document.title||'',referrer:document.referrer||''};try{navigator.sendBeacon(endpoint,new Blob([JSON.stringify(payload)],{type:'text/plain;charset=UTF-8'}))}catch(e){fetch(endpoint,{method:'POST',mode:'no-cors',body:JSON.stringify(payload),keepalive:true})}})();</script>
 </head>
 <body class="min-h-screen">
 <header class="max-w-6xl mx-auto p-4 border-b border-orange-500 flex flex-wrap gap-3 justify-between items-center">
