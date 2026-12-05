@@ -35,7 +35,10 @@ ZIMRA compliance
 As a developer, making this system ZIMRA compliant is always my goal, and I will keep working toward it. For now the VAT figures and the CSV are management reports, not an official ZIMRA filing or fiscal-device integration. I will update this section as the system becomes compliant.
 
 Files
--index.html : welcome page
+
+
+-index.html: welcome page
 - app/index.html: the whole interface
 - netlify/functions/skyline.js: the backend that handles login, stock, sales, credit, day close, the team, payments and website tracking
+- admin.html: control access only
 - netlify.toml and package.json
