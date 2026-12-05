@@ -1,9 +1,0 @@
-{
-  "name": "skyline-listers-multibusiness",
-  "version": "1.0.0",
-  "private": true,
-  "description": "Multi-business stock and sales manager for Netlify",
-  "dependencies": {
-    "@netlify/blobs": "^8.1.0"
-  }
-}
